@@ -1,0 +1,30 @@
+.paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 18px auto;
+}
+
+.paginacion__texto {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--titulo);
+}
+
+@media (max-width: 600px) {
+  .paginacion {
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .paginacion__texto {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .paginacion .boton-accion {
+    min-width: 0;
+    padding: 10px;
+  }
+}

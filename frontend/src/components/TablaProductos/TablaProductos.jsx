@@ -1,7 +1,7 @@
 import BotonAccion from "../BotonAccion";
 import "./TablaProductos.css";
 
-export default function TablaProductos({ productos, onEditar, onDesactivar }) {
+export default function TablaProductos({ productos, onEditar, onDesactivar, onReactivar }) {
   return (
     <table className="tabla tabla-productos">
       <thead>
@@ -17,39 +17,55 @@ export default function TablaProductos({ productos, onEditar, onDesactivar }) {
       </thead>
       <tbody>
         {productos.map((producto) => {
-          const stockBajo = producto.cantidad <= producto.cantidadMinima;
+          const inactivo = !producto.activo;
+          // Un producto desactivado no se marca como stock bajo
+          const stockBajo = !inactivo && producto.cantidad <= producto.cantidadMinima;
+          const clase = inactivo
+            ? "tabla-productos__fila--inactivo"
+            : stockBajo
+            ? "tabla-productos__fila--bajo"
+            : "";
+
           return (
-          <tr
-            key={producto.id}
-            className={stockBajo ? "tabla-productos__fila--bajo" : ""}
-          >
-            <td className="columna-id">{producto.id}</td>
-            <td>{producto.codigo}</td>
-            <td>{producto.nombre}</td>
-            <td>{producto.categoria}</td>
-            <td>{producto.precio}</td>
-            <td>
-              {producto.cantidad}
-              {stockBajo && (
-                <span className="tabla-productos__alerta">Stock bajo</span>
-              )}
-            </td>
-            <td>
-              <div className="tabla-productos__acciones">
-                <BotonAccion
-                  texto="Editar"
-                  variante="verde"
-                  onClick={() => onEditar(producto.id)}
-                />
-                <BotonAccion
-                  texto="Desactivar"
-                  variante="naranja"
-                  onClick={() => onDesactivar(producto.id)}
-                />
-              </div>
-            </td>
-          </tr>
-        );
+            <tr key={producto.id} className={clase}>
+              <td className="columna-id">{producto.id}</td>
+              <td>{producto.codigo}</td>
+              <td>
+                {producto.nombre}
+                {inactivo && <span className="tabla-productos__estado">Inactivo</span>}
+              </td>
+              <td>{producto.categoria}</td>
+              <td>{producto.precio}</td>
+              <td>
+                {producto.cantidad}
+                {stockBajo && (
+                  <span className="tabla-productos__alerta">Stock bajo</span>
+                )}
+              </td>
+              <td>
+                <div className="tabla-productos__acciones">
+                  <BotonAccion
+                    texto="Editar"
+                    variante="verde"
+                    onClick={() => onEditar(producto.id)}
+                  />
+                  {inactivo ? (
+                    <BotonAccion
+                      texto="Reactivar"
+                      variante="azul"
+                      onClick={() => onReactivar(producto.id)}
+                    />
+                  ) : (
+                    <BotonAccion
+                      texto="Desactivar"
+                      variante="naranja"
+                      onClick={() => onDesactivar(producto.id)}
+                    />
+                  )}
+                </div>
+              </td>
+            </tr>
+          );
         })}
       </tbody>
     </table>

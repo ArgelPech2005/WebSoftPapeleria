@@ -4,3 +4,10 @@
   font-size: 18px;
   color: var(--titulo);
 }
+
+.reporte__volver {
+  display: flex;
+  justify-content: flex-end;
+  width: 88%;
+  margin: 20px auto 0;
+}

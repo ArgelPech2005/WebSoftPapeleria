@@ -1,5 +1,7 @@
 import { api } from './cliente';
 
+export const MOVIMIENTOS_POR_PAGINA = 5;
+
 const ACCION = { insertar: 'Insertó', actualizar: 'Actualizó' };
 const TABLA = {
   tbl_usuarios: 'Usuarios',
@@ -52,9 +54,9 @@ function aMovimiento(h) {
 }
 
 export async function listarHistorial(filtros = {}) {
-  const params = new URLSearchParams({ limit: '100' });
+  const params = new URLSearchParams({ limit: String(MOVIMIENTOS_POR_PAGINA) });
   Object.entries(filtros).forEach(([clave, valor]) => {
-    if (valor) params.set(clave, valor);
+    if (valor) params.set(clave, valor); // un offset de 0 no se manda: es el valor por defecto
   });
   const pagina = await api(`/api/historial?${params}`);
   return { total: pagina.total, items: pagina.items.map(aMovimiento) };

@@ -5,8 +5,9 @@ import TablaHistorial from "../TablaHistorial";
 import DatoResumen from "../DatoResumen";
 import Aviso from "../Aviso";
 import Loading from "../Loading";
+import Paginacion from "../Paginacion";
 import { listarUsuarios } from "../../api/usuarios";
-import { listarHistorial } from "../../api/historial";
+import { listarHistorial, MOVIMIENTOS_POR_PAGINA } from "../../api/historial";
 
 const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
 const FECHA_MINIMA = "2000-01-01";
@@ -31,16 +32,24 @@ export default function HistorialCambios() {
   const [movimientos, setMovimientos] = useState([]);
   const [total, setTotal] = useState(0);
   const [cargando, setCargando] = useState(true);
+  const [pagina, setPagina] = useState(1);
+  const [filtrosActivos, setFiltrosActivos] = useState({});
   const [aviso, setAviso] = useState({ mensaje: "", tipo: "error" });
 
   const fechaMaxima = new Date().toLocaleDateString("en-CA");
+  const totalPaginas = Math.max(1, Math.ceil(total / MOVIMIENTOS_POR_PAGINA));
 
-  const consultar = async (filtros = {}) => {
+  const consultar = async (filtros = {}, numeroPagina = 1) => {
     setCargando(true);
     try {
-      const resultado = await listarHistorial(filtros);
+      const resultado = await listarHistorial({
+        ...filtros,
+        offset: (numeroPagina - 1) * MOVIMIENTOS_POR_PAGINA,
+      });
       setMovimientos(resultado.items);
       setTotal(resultado.total);
+      setFiltrosActivos(filtros);
+      setPagina(numeroPagina);
     } catch (e) {
       setAviso({ mensaje: e.message, tipo: "error" });
     } finally {
@@ -79,13 +88,16 @@ export default function HistorialCambios() {
     }
 
     setAviso({ mensaje: "", tipo: "error" });
-    consultar({
-      tabla: TABLAS[tabla],
-      accion: ACCIONES[accion],
-      id_usuario: usuarios.find((u) => u.nombre === usuario)?.id,
-      desde: fechaInicio,
-      hasta: fechaFin,
-    });
+    consultar(
+      {
+        tabla: TABLAS[tabla],
+        accion: ACCIONES[accion],
+        id_usuario: usuarios.find((u) => u.nombre === usuario)?.id,
+        desde: fechaInicio,
+        hasta: fechaFin,
+      },
+      1
+    );
   };
 
   return (
@@ -130,6 +142,14 @@ export default function HistorialCambios() {
       ) : (
         <TablaHistorial
           movimientos={movimientos.map((m) => ({ ...m, usuario: nombreDe(m.idUsuario) }))}
+        />
+      )}
+
+      {!cargando && total > 0 && (
+        <Paginacion
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          onCambiar={(numero) => consultar(filtrosActivos, numero)}
         />
       )}
 

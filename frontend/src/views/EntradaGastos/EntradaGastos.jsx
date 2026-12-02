@@ -8,6 +8,7 @@ import Modal from "../../components/Modal";
 import FormularioEntradaGasto from "../../components/FormularioEntradaGasto";
 import Aviso from "../../components/Aviso";
 import Loading from "../../components/Loading";
+import Paginacion from "../../components/Paginacion";
 import { listarGastos, crearGasto } from "../../api/gastos";
 import { listarProductos, actualizarProducto } from "../../api/inventario";
 import "./EntradaGastos.css";
@@ -16,6 +17,7 @@ const COMPRA = "Compra de mercancía";
 const GASTO = "Gasto general";
 const FILTROS = ["Todos", COMPRA, GASTO];
 const TIPO_API = { [COMPRA]: "entrada", [GASTO]: "gasto" }; // "Todos" = sin filtro
+const REGISTROS_POR_PAGINA = 10;
 
 // Convierte lo que manda el backend a lo que ya usa la tabla
 const adaptarGasto = (g) => ({
@@ -46,14 +48,15 @@ export default function EntradaGastos() {
   // Cada vez que cambia, se vuelven a pedir los datos
   const [recarga, setRecarga] = useState(0);
   const [cargando, setCargando] = useState(true);
+  const [pagina, setPagina] = useState(1);
 
   // Registros: se piden al abrir, al cambiar de pestaña y tras guardar
   useEffect(() => {
     async function cargar() {
       setCargando(true);
       try {
-        const pagina = await listarGastos({ tipo: TIPO_API[filtro], limit: 100 });
-        setRegistros(pagina.items.map(adaptarGasto));
+        const respuesta = await listarGastos({ tipo: TIPO_API[filtro], limit: 100 });
+        setRegistros(respuesta.items.map(adaptarGasto));
       } catch (e) {
         setAviso({ mensaje: e.message, tipo: "error" });
       } finally {
@@ -76,9 +79,23 @@ export default function EntradaGastos() {
     cargar();
   }, [recarga]);
 
+  // Paginación en el navegador sobre los registros cargados
+  const totalPaginas = Math.max(1, Math.ceil(registros.length / REGISTROS_POR_PAGINA));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const registrosPagina = registros.slice(
+    (paginaActual - 1) * REGISTROS_POR_PAGINA,
+    paginaActual * REGISTROS_POR_PAGINA
+  );
+
+  // El total usa todos los registros del filtro, no solo la página visible
   const totalMostrado = Number(
     registros.reduce((suma, registro) => suma + registro.importe, 0).toFixed(2)
   );
+
+  const cambiarFiltro = (nuevoFiltro) => {
+    setFiltro(nuevoFiltro);
+    setPagina(1);
+  };
 
   const abrirAgregar = () => setModalAbierto(true);
   const cerrarModal = () => setModalAbierto(false);
@@ -107,6 +124,7 @@ export default function EntradaGastos() {
         );
       } catch (e) {
         cerrarModal();
+        setPagina(1);
         setRecarga((n) => n + 1);
         setAviso({
           mensaje:
@@ -125,6 +143,7 @@ export default function EntradaGastos() {
     }
 
     cerrarModal();
+    setPagina(1); // el registro nuevo aparece al inicio
     setRecarga((n) => n + 1);
     setAviso({ mensaje: "Registro guardado correctamente.", tipo: "exito" });
   };
@@ -137,7 +156,7 @@ export default function EntradaGastos() {
         onCerrar={() => setAviso({ mensaje: "", tipo: "error" })}
       />
       <EncabezadoPagina titulo="Entradas y Gastos" />
-      <Pestanas opciones={FILTROS} activa={filtro} onCambiar={setFiltro} />
+      <Pestanas opciones={FILTROS} activa={filtro} onCambiar={cambiarFiltro} />
       <div className="entrada-gastos__barra">
         <BotonAccion
           texto="Agregar registro"
@@ -149,7 +168,14 @@ export default function EntradaGastos() {
         <Loading />
       ) : (
         <>
-          <TablaEntradaGastos registros={registros} />
+          <TablaEntradaGastos registros={registrosPagina} />
+          {registros.length > 0 && (
+            <Paginacion
+              pagina={paginaActual}
+              totalPaginas={totalPaginas}
+              onCambiar={setPagina}
+            />
+          )}
           <TotalVenta etiqueta="Total mostrado" monto={totalMostrado} destacado />
           <p className="entrada-gastos__nota">No incluye registros anulados</p>
         </>
