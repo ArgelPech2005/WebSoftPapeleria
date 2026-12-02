@@ -1,0 +1,54 @@
+.inicio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  min-height: 70vh;
+}
+
+.inicio__logo {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+}
+
+.inicio__menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 220px);
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.inicio__tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 160px;
+  padding: 20px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  background: #fff;
+  box-shadow: var(--sombra);
+  color: var(--titulo);
+  font: bold 14px Arial, Helvetica, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.inicio__tarjeta:hover {
+  background: var(--fila-hover);
+}
+
+.inicio__tarjeta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.inicio__icono {
+  font-size: 36px;
+}

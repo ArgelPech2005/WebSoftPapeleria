@@ -15,7 +15,7 @@ export default function Login() {
     const ingresar = async (datos) => {
       try {
         await iniciarSesion(datos);
-        navigate("/productos");
+        navigate("/inicio");
       } catch (error) {
         return error.message; // el formulario lo muestra
       }

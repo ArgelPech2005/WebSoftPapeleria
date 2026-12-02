@@ -4,6 +4,28 @@
   color: var(--titulo);
 }
 
+/* Lista con scroll: crece hasta 320px y luego aparece la barra */
+.ventas__lista {
+  width: 88%;
+  max-height: 320px;
+  margin: 10px auto 0;
+  overflow-y: auto;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+}
+
+.ventas__lista .tabla-venta {
+  width: 100%;
+  margin: 0;
+}
+
+/* El encabezado se queda fijo mientras se hace scroll */
+.ventas__lista .tabla-venta th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
 .ventas__acciones {
   display: flex;
   gap: 20px;

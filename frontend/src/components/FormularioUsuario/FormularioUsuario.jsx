@@ -4,8 +4,8 @@ import "./FormularioUsuario.css";
 
 const PRIVILEGIOS = ["Productos", "Ventas", "Reportes", "Entradas y gastos"];
 const NOMBRE_VALIDO = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+)*$/;
-const TELEFONO_VALIDO = /^\d{10}$/;
-const CONTRASENA_VALIDA = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)\S{8,64}$/;
+const TELEFONO_VALIDO = /^9\d{9}$/;
+const CONTRASENA_VALIDA = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,16}$/;
 
 const vacio = {
   nombre: "",
@@ -23,6 +23,7 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
       : vacio
   );
   const [error, setError] = useState("");
+  const [guardando, setGuardando] = useState(false);
 
   const cambiar = (e) => {
     setDatos({ ...datos, [e.target.name]: e.target.value });
@@ -41,7 +42,7 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
     });
   };
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
     const nombre = datos.nombre.trim().replace(/\s+/g, " ");
     const privilegios = datos.privilegios.filter((p) => PRIVILEGIOS.includes(p));
@@ -62,7 +63,7 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
     }
 
     if (!TELEFONO_VALIDO.test(datos.telefono)) {
-      setError("El teléfono debe tener exactamente 10 dígitos.");
+      setError("El teléfono debe tener 10 dígitos y empezar con 9.");
       return;
     }
 
@@ -72,7 +73,7 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
     }
 
     if (datos.contrasena && !CONTRASENA_VALIDA.test(datos.contrasena)) {
-      setError("La contraseña debe tener de 8 a 64 caracteres, sin espacios, con mayúscula, minúscula y número.");
+      setError("La contraseña debe tener de 8 a 16 caracteres, con mayúscula, minúscula, número y un símbolo (@$!%*?&).");
       return;
     }
 
@@ -91,17 +92,19 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
       return;
     }
 
-    const mensaje = onGuardar({
-      nombre,
-      telefono: datos.telefono,
-      contrasena: datos.contrasena,
-      rol: datos.rol,
-      privilegios: datos.rol === "Administrador" ? ["Todos"] : privilegios,
-      estado: datos.estado,
-    });
-
-    if (mensaje) {
-      setError(mensaje);
+    setGuardando(true);
+    try {
+      const mensaje = await onGuardar({
+        nombre,
+        telefono: datos.telefono,
+        contrasena: datos.contrasena,
+        rol: datos.rol,
+        privilegios: datos.rol === "Administrador" ? ["Todos"] : privilegios,
+        estado: datos.estado,
+      });
+      if (mensaje) setError(mensaje);
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -129,7 +132,7 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
           autoComplete="new-password"
           value={datos.contrasena}
           onChange={cambiar}
-          maxLength={64}
+          maxLength={16}
         />
         {usuario && (
           <span className="formulario-usuario__ayuda">
@@ -139,7 +142,7 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
       </label>
       <label>
         Rol
-        <select name="rol" value={datos.rol} onChange={cambiar}>
+        <select name="rol" value={datos.rol} onChange={cambiar} disabled>
           <option value="Administrador">Administrador</option>
           <option value="Vendedor">Vendedor</option>
         </select>
@@ -175,8 +178,12 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
 
       <div className="formulario-usuario__botones">
         <BotonAccion texto="Cancelar" variante="naranja" onClick={onCancelar} />
-        <button type="submit" className="boton-accion boton-accion--verde">
-          Guardar
+        <button
+          type="submit"
+          className="boton-accion boton-accion--verde"
+          disabled={guardando}
+        >
+          {guardando ? "Guardando..." : "Guardar"}
         </button>
       </div>
     </form>

@@ -28,3 +28,8 @@ export async function cerrarSesion() {
     }
 }
 
+export async function refrescarUsuario() {
+  const usuario = await api('/api/auth/me');
+  localStorage.setItem('usuario', JSON.stringify(usuario));
+  return usuario;
+}

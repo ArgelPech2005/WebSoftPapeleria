@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import EncabezadoPagina from "../../components/EncabezadoPagina";
 import BarraBusqueda from "../../components/BarraBusqueda";
 import TablaVenta from "../../components/TablaVenta";
@@ -7,24 +7,36 @@ import MetodoPago from "../../components/MetodoPago";
 import BotonAccion from "../../components/BotonAccion";
 import CampoImporte from "../../components/CampoImporte";
 import Aviso from "../../components/Aviso";
+import { listarProductos } from "../../api/inventario";
+import { crearVenta } from "../../api/ventas";
 import "./RegistroVentas.css";
-
-const catalogo = [
-  { id: 1, codigo: "CUA01-00001", nombre: "Cuaderno A5", precio: 5.0 },
-  { id: 2, codigo: "LAP01-00001", nombre: "Lapicero Azul", precio: 1.5 },
-  { id: 3, codigo: "MAR01-00001", nombre: "Marcador Permanente", precio: 2.75 },
-];
 
 const MAX_CANTIDAD = 999;
 const IMPORTE_VALIDO = /^(0|[1-9]\d*)(\.\d{1,2})?$/;
 const MAX_IMPORTE = 99999999.99;
+const MIN_CARACTERES_SUGERENCIA = 2;
+const MAX_SUGERENCIAS = 6;
+const ESPERA_SUGERENCIAS = 300; // milisegundos sin escribir antes de buscar
+
+// Convierte el producto del backend a la línea que usa la tabla
+const adaptarProducto = (p) => ({
+  id: p.id_producto,
+  codigo: p.codigo,
+  nombre: p.nombre,
+  precio: Number(p.precio), // el backend lo manda como texto: "5.00"
+});
 
 export default function RegistroVentas() {
   const [busqueda, setBusqueda] = useState("");
+  const [sugerencias, setSugerencias] = useState([]);
   const [productosVenta, setProductosVenta] = useState([]);
   const [metodoPago, setMetodoPago] = useState("");
   const [importeRecibido, setImporteRecibido] = useState("");
   const [aviso, setAviso] = useState({ mensaje: "", tipo: "error" });
+  // Evita doble clic mientras se espera al backend (un doble clic en Registrar duplicaría la venta)
+  const [ocupado, setOcupado] = useState(false);
+
+  const mostrarError = (e) => setAviso({ mensaje: e.message, tipo: "error" });
 
   const total = Number(
     productosVenta
@@ -34,25 +46,31 @@ export default function RegistroVentas() {
 
   const cambio = Math.max(0, Number((Number(importeRecibido || 0) - total).toFixed(2)));
 
-  const agregarProducto = () => {
-    const texto = busqueda.trim().toLowerCase();
-    if (!texto) {
-      setAviso({
-        mensaje: "Escribe el nombre o el código del producto",
-        tipo: "error",
-      });
-      return;
-    }
+  // Sugerencias mientras se escribe: espera 300 ms sin teclear y descarta respuestas viejas
+  useEffect(() => {
+    const texto = busqueda.trim();
+    if (texto.length < MIN_CARACTERES_SUGERENCIA) return;
 
-    const encontrado = catalogo.find((p) =>
-      p.nombre.toLowerCase().includes(texto) ||
-      p.codigo.toLowerCase().includes(texto)
-    );
-    if (!encontrado) {
-      setAviso({ mensaje: "Producto no encontrado", tipo: "error" });
-      return;
-    }
+    let vigente = true;
+    const espera = setTimeout(async () => {
+      try {
+        const productos = await listarProductos({ buscar: texto, limit: MAX_SUGERENCIAS });
+        if (vigente) {
+          setSugerencias(productos.map((p) => ({ ...adaptarProducto(p), stock: p.stock })));
+        }
+      } catch {
+        if (vigente) setSugerencias([]);
+      }
+    }, ESPERA_SUGERENCIAS);
 
+    return () => {
+      vigente = false;
+      clearTimeout(espera);
+    };
+  }, [busqueda]);
+
+  // Suma el producto a la venta (o aumenta su cantidad si ya estaba)
+  const incorporarProducto = (encontrado) => {
     const yaAgregado = productosVenta.find((p) => p.id === encontrado.id);
     if (yaAgregado) {
       if (yaAgregado.cantidad >= MAX_CANTIDAD) {
@@ -68,9 +86,58 @@ export default function RegistroVentas() {
         )
       );
     } else {
-      setProductosVenta([...productosVenta, { ...encontrado, cantidad: 1 }]);
+      setProductosVenta([
+        ...productosVenta,
+        {
+          id: encontrado.id,
+          codigo: encontrado.codigo,
+          nombre: encontrado.nombre,
+          precio: encontrado.precio,
+          cantidad: 1,
+        },
+      ]);
     }
     setBusqueda("");
+    setSugerencias([]);
+  };
+
+  // Botón Agregar o Enter: busca por lo escrito
+  const agregarProducto = async () => {
+    if (ocupado) return;
+
+    const texto = busqueda.trim();
+    if (!texto) {
+      setAviso({
+        mensaje: "Escribe el nombre o el código del producto",
+        tipo: "error",
+      });
+      return;
+    }
+
+    setOcupado(true);
+    try {
+      const resultados = await listarProductos({ buscar: texto, limit: 10 });
+      // Si el texto es un código exacto, ese gana; si no, el primero de la lista
+      const producto =
+        resultados.find((p) => p.codigo.toLowerCase() === texto.toLowerCase()) ??
+        resultados[0];
+      if (!producto) {
+        setAviso({ mensaje: "Producto no encontrado", tipo: "error" });
+        return;
+      }
+      incorporarProducto(adaptarProducto(producto));
+    } catch (e) {
+      mostrarError(e);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  // Clic o Enter sobre una sugerencia: el producto ya está cargado, no hace falta buscar de nuevo
+  const elegirSugerencia = (sugerencia) => {
+    if (ocupado) return;
+    setAviso({ mensaje: "", tipo: "error" });
+    incorporarProducto(sugerencia);
   };
 
   const eliminarProducto = (id) => {
@@ -91,10 +158,13 @@ export default function RegistroVentas() {
     setProductosVenta([]);
     setMetodoPago("");
     setBusqueda("");
+    setSugerencias([]);
     setImporteRecibido("");
   };
 
-  const registrarVenta = () => {
+  const registrarVenta = async () => {
+    if (ocupado) return;
+
     if (productosVenta.length === 0) {
       setAviso({ mensaje: "Agrega al menos un producto", tipo: "error" });
       return;
@@ -125,11 +195,33 @@ export default function RegistroVentas() {
       return;
     }
 
-    cancelarVenta();
-    setAviso({
-      mensaje: "Venta registrada por $ " + total + ". Cambio: $ " + cambio,
-      tipo: "exito",
-    });
+    setOcupado(true);
+    try {
+      const venta = await crearVenta({
+        detalles: productosVenta.map((p) => ({
+          id_producto: p.id,
+          cantidad: p.cantidad,
+        })),
+      });
+
+      // El total real lo calcula el backend con los precios de la base de datos
+      const totalReal = Number(venta.total);
+      const cambioReal = Math.max(
+        0,
+        Number((Number(importeRecibido) - totalReal).toFixed(2))
+      );
+
+      cancelarVenta();
+      setAviso({
+        mensaje:
+          "Venta " + venta.codigo + " registrada por $ " + totalReal + ". Cambio: $ " + cambioReal,
+        tipo: "exito",
+      });
+    } catch (e) {
+      mostrarError(e); // ej. "Stock insuficiente de Cuaderno A5: quedan 6"
+    } finally {
+      setOcupado(false);
+    }
   };
 
   return (
@@ -144,13 +236,19 @@ export default function RegistroVentas() {
         valor={busqueda}
         onCambiar={setBusqueda}
         onAgregar={agregarProducto}
+        sugerencias={
+          busqueda.trim().length >= MIN_CARACTERES_SUGERENCIA ? sugerencias : []
+        }
+        onElegir={elegirSugerencia}
       />
       <h2 className="ventas__subtitulo">Productos seleccionados</h2>
-      <TablaVenta
-        productos={productosVenta}
-        onEliminar={eliminarProducto}
-        onCambiarCantidad={cambiarCantidad}
-      />
+      <div className="ventas__lista">
+        <TablaVenta
+          productos={productosVenta}
+          onEliminar={eliminarProducto}
+          onCambiarCantidad={cambiarCantidad}
+        />
+      </div>
       <TotalVenta etiqueta="TOTAL" monto={total} destacado />
       <MetodoPago
         opciones={["Efectivo"]}

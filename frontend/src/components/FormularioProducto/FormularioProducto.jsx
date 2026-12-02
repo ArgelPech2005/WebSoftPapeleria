@@ -29,7 +29,7 @@ export default function FormularioProducto({ producto, categorias = [], onGuarda
     setDatos({ ...datos, [e.target.name]: e.target.value });
   };
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
     const codigo = datos.codigo.trim().toUpperCase();
     const nombre = datos.nombre.trim();
@@ -79,7 +79,11 @@ export default function FormularioProducto({ producto, categorias = [], onGuarda
       return;
     }
 
-    onGuardar({ codigo, nombre, categoria: datos.categoria, cantidad, cantidadMinima, precio });
+    try {
+      await onGuardar({ codigo, nombre, categoria: datos.categoria, cantidad, cantidadMinima, precio });
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   return (

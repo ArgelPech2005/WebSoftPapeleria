@@ -12,7 +12,7 @@ export default function FormularioCategoria({
   const [nombre, setNombre] = useState("");
   const [error, setError] = useState("");
 
-  const enviar = (e) => {
+const enviar = async (e) => {
     e.preventDefault();
 
     const texto = nombre.trim().replace(/\s+/g, " ");
@@ -30,7 +30,7 @@ export default function FormularioCategoria({
       return;
     }
 
-    const mensaje = onGuardar(texto);
+    const mensaje = await onGuardar(texto);
     if (mensaje) setError(mensaje);
   };
 

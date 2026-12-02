@@ -1,17 +1,11 @@
-import BotonAccion from "../BotonAccion";
 import Etiqueta from "../Etiqueta";
 import "./TablaEntradaGastos.css";
 
-export default function TablaEntradaGastos({
-  registros,
-  onEditar = () => {},
-  onAnular = () => {},
-}) {
+export default function TablaEntradaGastos({ registros }) {
   return (
     <table className="tabla tabla-entradas-gastos">
       <thead>
         <tr>
-          <th className="columna-id">ID</th>
           <th>CÓDIGO</th>
           <th>FECHA Y HORA</th>
           <th>TIPO</th>
@@ -19,7 +13,6 @@ export default function TablaEntradaGastos({
           <th>IMPORTE</th>
           <th>REGISTRÓ</th>
           <th>ESTADO</th>
-          <th>ACCIONES</th>
         </tr>
       </thead>
       <tbody>
@@ -31,7 +24,6 @@ export default function TablaEntradaGastos({
               key={registro.codigo}
               className={anulado ? "tabla-entradas-gastos__fila--anulada" : ""}
             >
-              <td className="columna-id">{registro.id}</td>
               <td>{registro.codigo}</td>
               <td>{registro.fechaHora}</td>
               <td>{registro.tipo}</td>
@@ -43,24 +35,6 @@ export default function TablaEntradaGastos({
                   texto={registro.estado}
                   variante={anulado ? "gris" : "verde"}
                 />
-              </td>
-              <td>
-                {anulado ? (
-                  "—"
-                ) : (
-                  <div className="tabla-entradas-gastos__acciones">
-                    <BotonAccion
-                      texto="Editar"
-                      variante="verde"
-                      onClick={() => onEditar(registro.codigo)}
-                    />
-                    <BotonAccion
-                      texto="Anular"
-                      variante="naranja"
-                      onClick={() => onAnular(registro.codigo)}
-                    />
-                  </div>
-                )}
               </td>
             </tr>
           );

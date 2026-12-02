@@ -1,9 +1,21 @@
 .tabla-historial {
-  width: 90%;
+  width: 95%;
   margin: 20px auto 0;
 }
 
 .tabla-historial th,
 .tabla-historial td {
   padding: 12px 10px;
+}
+
+.tabla-historial td.tabla-historial__fecha {
+  white-space: nowrap;
+}
+
+.tabla-historial td.tabla-historial__datos {
+  text-align: left;
+  min-width: 180px;
+  max-width: 280px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }

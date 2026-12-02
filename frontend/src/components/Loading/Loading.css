@@ -1,0 +1,36 @@
+.loading {
+  height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.loading__spinner {
+  width: 44px;
+  height: 44px;
+  border: 5px solid var(--borde-suave);
+  border-top-color: var(--azul);
+  border-radius: 50%;
+  animation: loading-giro 0.8s linear infinite;
+}
+
+.loading__mensaje {
+  margin: 0;
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--titulo);
+}
+
+@keyframes loading-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading__spinner {
+    animation-duration: 2s;
+  }
+}

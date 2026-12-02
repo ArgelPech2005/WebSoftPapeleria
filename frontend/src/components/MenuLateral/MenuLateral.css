@@ -96,3 +96,11 @@
 .menu-lateral__usuario:hover {
   filter: brightness(1.15);
 }
+
+.menu-lateral__item--bloqueado,
+.menu-lateral__item--bloqueado:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}

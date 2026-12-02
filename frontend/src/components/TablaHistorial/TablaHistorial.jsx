@@ -1,6 +1,11 @@
 import Etiqueta from "../Etiqueta";
 import "./TablaHistorial.css";
 
+function Datos({ lineas }) {
+  if (!lineas.length) return "—";
+  return lineas.map((linea) => <div key={linea}>{linea}</div>);
+}
+
 export default function TablaHistorial({ movimientos }) {
   return (
     <table className="tabla tabla-historial">
@@ -21,7 +26,7 @@ export default function TablaHistorial({ movimientos }) {
         {movimientos.map((movimiento) => (
           <tr key={movimiento.id}>
             <td className="columna-id">{movimiento.id}</td>
-            <td>{movimiento.fechaHora}</td>
+            <td className="tabla-historial__fecha">{movimiento.fechaHora}</td>
             <td>{movimiento.usuario}</td>
             <td>
               <Etiqueta
@@ -31,8 +36,12 @@ export default function TablaHistorial({ movimientos }) {
             </td>
             <td>{movimiento.tabla}</td>
             <td>{movimiento.idRegistro}</td>
-            <td>{movimiento.datosAnteriores}</td>
-            <td>{movimiento.datosNuevos}</td>
+            <td className="tabla-historial__datos">
+              <Datos lineas={movimiento.datosAnteriores} />
+            </td>
+            <td className="tabla-historial__datos">
+              <Datos lineas={movimiento.datosNuevos} />
+            </td>
             <td>{movimiento.ip}</td>
           </tr>
         ))}
