@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import EncabezadoPagina from "../../components/EncabezadoPagina";
 import BotonAccion from "../../components/BotonAccion";
 import Pestanas from "../../components/Pestanas";
@@ -6,122 +6,136 @@ import TablaEntradaGastos from "../../components/TablaEntradaGastos";
 import TotalVenta from "../../components/TotalVenta";
 import Modal from "../../components/Modal";
 import FormularioEntradaGasto from "../../components/FormularioEntradaGasto";
+import Aviso from "../../components/Aviso";
+import Loading from "../../components/Loading";
+import { listarGastos, crearGasto } from "../../api/gastos";
+import { listarProductos, actualizarProducto } from "../../api/inventario";
 import "./EntradaGastos.css";
 
 const COMPRA = "Compra de mercancía";
-const FILTROS = ["Todos", COMPRA, "Gasto general"];
-const CODIGO_GASTO = /^GAS-\d{16}$/;
-const CODIGO_COMPRA = /^E-\d{4}$/;
+const GASTO = "Gasto general";
+const FILTROS = ["Todos", COMPRA, GASTO];
+const TIPO_API = { [COMPRA]: "entrada", [GASTO]: "gasto" }; // "Todos" = sin filtro
 
-const siguienteCodigo = (registros, tipo) => {
-  if (tipo === COMPRA) {
-    const numero =
-      registros
-        .filter((registro) => CODIGO_COMPRA.test(registro.codigo))
-        .reduce((max, registro) => Math.max(max, Number(registro.codigo.slice(2))), 0) + 1;
-    return `E-${String(numero).padStart(4, "0")}`;
-  }
+// Convierte lo que manda el backend a lo que ya usa la tabla
+const adaptarGasto = (g) => ({
+  id: g.id_gasto,
+  codigo: g.codigo,
+  fechaHora: g.fecha ? g.fecha.slice(0, 16).replace("T", " ") : "",
+  tipo: g.tipo === "entrada" ? COMPRA : GASTO,
+  concepto: g.concepto ?? "",
+  importe: Number(g.monto), // el backend lo manda como texto
+  registro: g.id_usuario ?? "", // el backend solo manda el id, no el nombre
+  estado: "Activo", // el backend no maneja registros anulados
+});
 
-  const numero =
-    registros
-      .filter((registro) => CODIGO_GASTO.test(registro.codigo))
-      .reduce((max, registro) => Math.max(max, Number(registro.codigo.slice(4))), 0) + 1;
-  return `GAS-${String(numero).padStart(16, "0")}`;
-};
-
-/*son ejemplos, es para ver si funcionaba*/
-const registrosIniciales = [
-  { id: 1, codigo: "E-0006", fechaHora: "2026-11-23 10:30", tipo: COMPRA, concepto: "Cuaderno profesional, Lápiz HB", importe: 1850, registro: "Admin", estado: "Activo", productos: [{ id: 1, cantidad: 30, costo: 40, precioNuevo: 55 }, { id: 2, cantidad: 13, costo: 50, precioNuevo: 60 }] },
-  { id: 2, codigo: "GAS-0000000000000005", fechaHora: "2026-11-20 16:05", tipo: "Gasto general", concepto: "Pago de luz", importe: 640, registro: "Admin", estado: "Activo" },
-  { id: 3, codigo: "GAS-0000000000000004", fechaHora: "2026-11-15 09:12", tipo: "Gasto general", concepto: "Pago de internet", importe: 499, registro: "Vendedor", estado: "Activo" },
-  { id: 4, codigo: "GAS-0000000000000003", fechaHora: "2026-11-10 13:40", tipo: "Gasto general", concepto: "Pago duplicado de agua", importe: 200, registro: "Admin", estado: "Anulado" },
-];
-
-const productosEjemplo = [
-  { id: 1, nombre: "Cuaderno profesional", stock: 6, precioActual: 50 },
-  { id: 2, nombre: "Lápiz HB", stock: 3, precioActual: 55 },
-  { id: 3, nombre: "Marcador negro", stock: 8, precioActual: 20 },
-];
+// Convierte un producto del backend a lo que usa el formulario de compra
+const adaptarProducto = (p) => ({
+  id: p.id_producto,
+  nombre: p.nombre,
+  stock: p.stock,
+  precioActual: Number(p.precio),
+});
 
 export default function EntradaGastos() {
-  const [registros, setRegistros] = useState(registrosIniciales);
+  const [registros, setRegistros] = useState([]);
+  const [productos, setProductos] = useState([]);
   const [modalAbierto, setModalAbierto] = useState(false);
-  const [registroEditando, setRegistroEditando] = useState(null);
   const [filtro, setFiltro] = useState("Todos");
+  const [aviso, setAviso] = useState({ mensaje: "", tipo: "error" });
+  // Cada vez que cambia, se vuelven a pedir los datos
+  const [recarga, setRecarga] = useState(0);
+  const [cargando, setCargando] = useState(true);
 
-  const registrosVisibles =
-    filtro === "Todos"
-      ? registros
-      : registros.filter((registro) => registro.tipo === filtro);
+  // Registros: se piden al abrir, al cambiar de pestaña y tras guardar
+  useEffect(() => {
+    async function cargar() {
+      setCargando(true);
+      try {
+        const pagina = await listarGastos({ tipo: TIPO_API[filtro], limit: 100 });
+        setRegistros(pagina.items.map(adaptarGasto));
+      } catch (e) {
+        setAviso({ mensaje: e.message, tipo: "error" });
+      } finally {
+        setCargando(false);
+      }
+    }
+    cargar();
+  }, [filtro, recarga]);
+
+  // Productos activos para el formulario de compra (stock y precio al día)
+  useEffect(() => {
+    async function cargar() {
+      try {
+        const prods = await listarProductos({ limit: 100 });
+        setProductos(prods.map(adaptarProducto));
+      } catch (e) {
+        setAviso({ mensaje: e.message, tipo: "error" });
+      }
+    }
+    cargar();
+  }, [recarga]);
 
   const totalMostrado = Number(
-    registrosVisibles
-      .filter((registro) => registro.estado === "Activo")
-      .reduce((suma, registro) => suma + registro.importe, 0)
-      .toFixed(2)
+    registros.reduce((suma, registro) => suma + registro.importe, 0).toFixed(2)
   );
 
-  const anularRegistro = (codigo) => {
-    setRegistros(
-      registros.map((registro) =>
-        registro.codigo === codigo ? { ...registro, estado: "Anulado" } : registro
-      )
-    );
-  };
+  const abrirAgregar = () => setModalAbierto(true);
+  const cerrarModal = () => setModalAbierto(false);
 
-  const abrirAgregar = () => {
-    setRegistroEditando(null);
-    setModalAbierto(true);
-  };
+  // Sin try/catch a propósito: si falla, el error llega al formulario y él lo muestra
+  const guardarRegistro = async (datos) => {
+    if (datos.tipo === COMPRA) {
+      await crearGasto({
+        tipo: "entrada",
+        concepto: datos.concepto,
+        detalles: datos.productos.map((p) => ({
+          id_producto: p.id,
+          cantidad: p.cantidad,
+          costo_u: p.costo,
+        })),
+      });
 
-  const abrirEditar = (codigo) => {
-    setRegistroEditando(registros.find((registro) => registro.codigo === codigo));
-    setModalAbierto(true);
-  };
-
-  const cerrarModal = () => {
-    setModalAbierto(false);
-    setRegistroEditando(null);
-  };
-
-  const guardarRegistro = (datos) => {
-    if (registroEditando) {
-      setRegistros(
-        registros.map((registro) =>
-          registro.codigo === registroEditando.codigo
-            ? {
-                ...registro,
-                fechaHora: datos.fechaHora.replace("T", " "),
-                concepto: datos.concepto,
-                importe: datos.importe,
-                productos: datos.productos,
-              }
-            : registro
-        )
-      );
-      cerrarModal();
-      return;
+      // El backend ya sumó el stock; el precio de venta se actualiza aparte
+      const conPrecioNuevo = datos.productos.filter((p) => {
+        const actual = productos.find((x) => x.id === p.id);
+        return actual && actual.precioActual !== p.precioNuevo;
+      });
+      try {
+        await Promise.all(
+          conPrecioNuevo.map((p) => actualizarProducto(p.id, { precio: p.precioNuevo }))
+        );
+      } catch (e) {
+        cerrarModal();
+        setRecarga((n) => n + 1);
+        setAviso({
+          mensaje:
+            "La compra se registró, pero no se pudo actualizar el precio de algún producto: " +
+            e.message,
+          tipo: "error",
+        });
+        return;
+      }
+    } else {
+      await crearGasto({
+        tipo: "gasto",
+        concepto: datos.concepto,
+        monto: datos.importe,
+      });
     }
 
-    setRegistros([
-      {
-        id: Math.max(0, ...registros.map((registro) => registro.id)) + 1,
-        codigo: siguienteCodigo(registros, datos.tipo),
-        fechaHora: datos.fechaHora.replace("T", " "),
-        tipo: datos.tipo,
-        concepto: datos.concepto,
-        importe: datos.importe,
-        productos: datos.productos,
-        registro: "Admin",
-        estado: "Activo",
-      },
-      ...registros,
-    ]);
     cerrarModal();
+    setRecarga((n) => n + 1);
+    setAviso({ mensaje: "Registro guardado correctamente.", tipo: "exito" });
   };
 
   return (
     <>
+      <Aviso
+        mensaje={aviso.mensaje}
+        tipo={aviso.tipo}
+        onCerrar={() => setAviso({ mensaje: "", tipo: "error" })}
+      />
       <EncabezadoPagina titulo="Entradas y Gastos" />
       <Pestanas opciones={FILTROS} activa={filtro} onCambiar={setFiltro} />
       <div className="entrada-gastos__barra">
@@ -131,21 +145,19 @@ export default function EntradaGastos() {
           onClick={abrirAgregar}
         />
       </div>
-      <TablaEntradaGastos
-        registros={registrosVisibles}
-        onEditar={abrirEditar}
-        onAnular={anularRegistro}
-      />
-      <TotalVenta etiqueta="Total mostrado" monto={totalMostrado} destacado />
-      <p className="entrada-gastos__nota">No incluye registros anulados</p>
+      {cargando ? (
+        <Loading />
+      ) : (
+        <>
+          <TablaEntradaGastos registros={registros} />
+          <TotalVenta etiqueta="Total mostrado" monto={totalMostrado} destacado />
+          <p className="entrada-gastos__nota">No incluye registros anulados</p>
+        </>
+      )}
       {modalAbierto && (
-        <Modal
-          titulo={registroEditando ? "Editar registro" : "Agregar registro"}
-          onCerrar={cerrarModal}
-        >
+        <Modal titulo="Agregar registro" onCerrar={cerrarModal}>
           <FormularioEntradaGasto
-            registro={registroEditando}
-            productosDisponibles={productosEjemplo}
+            productosDisponibles={productos}
             onGuardar={guardarRegistro}
             onCancelar={cerrarModal}
           />

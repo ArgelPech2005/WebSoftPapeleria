@@ -123,7 +123,7 @@ export default function FormularioEntradaGasto({
     setProductosCompra(productosCompra.filter((producto) => producto.id !== id));
   };
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
 
     if (!FECHA_HORA_VALIDA.test(fechaHora)) {
@@ -176,18 +176,22 @@ export default function FormularioEntradaGasto({
         return;
       }
 
-      onGuardar({
-        fechaHora,
-        tipo,
-        concepto: conceptoCompra,
-        importe: totalCompra,
-        productos: productosCompra.map((producto) => ({
-          id: producto.id,
-          cantidad: Number(producto.cantidad),
-          costo: Number(producto.costo),
-          precioNuevo: Number(producto.precioNuevo),
-        })),
-      });
+      try {
+        await onGuardar({
+          fechaHora,
+          tipo,
+          concepto: conceptoCompra,
+          importe: totalCompra,
+          productos: productosCompra.map((producto) => ({
+            id: producto.id,
+            cantidad: Number(producto.cantidad),
+            costo: Number(producto.costo),
+            precioNuevo: Number(producto.precioNuevo),
+          })),
+        });
+      } catch (err) {
+        setError(err.message);
+      }
       return;
     }
 
@@ -214,13 +218,17 @@ export default function FormularioEntradaGasto({
       return;
     }
 
-    onGuardar({
-      fechaHora,
-      tipo,
-      concepto: conceptoGasto,
-      importe: Number(importe),
-      productos: [],
-    });
+    try {
+      await onGuardar({
+        fechaHora,
+        tipo,
+        concepto: conceptoGasto,
+        importe: Number(importe),
+        productos: [],
+      });
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   return (
@@ -238,6 +246,7 @@ export default function FormularioEntradaGasto({
             max={ahora()}
             value={fechaHora}
             onChange={(e) => setFechaHora(e.target.value)}
+            disabled
           />
         </label>
       </div>
