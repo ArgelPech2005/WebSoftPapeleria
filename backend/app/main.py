@@ -12,7 +12,7 @@ from app.modules.ventas.router import router as ventas_router
 from app.modules.health.router import router as health_router
 
 
-app = FastAPI(title=settings.APP_NAME)
+app = FastAPI(title=settings.APP_NAME, docs_url=None, redoc_url=None, openapi_url=None)
 
 app.add_middleware(
     CORSMiddleware,
