@@ -11,6 +11,7 @@ import Aviso from "../../components/Aviso";
 import Loading from "../../components/Loading";
 import Paginacion from "../../components/Paginacion";
 import { obtenerReporte, obtenerBajoStock } from "../../api/reportes";
+import { descargarReportePdf } from "../../pdf/reportePdf";
 import "./ReporteVentas.css";
 
 const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,9 +32,11 @@ export default function ReporteVentas() {
   const [bajoStock, setBajoStock] = useState([]);
   const [ventasReporte, setVentasReporte] = useState([]);
   const [gastosReporte, setGastosReporte] = useState([]);
+  const [periodoReporte, setPeriodoReporte] = useState({ desde: "", hasta: "" });
   const [reporteGenerado, setReporteGenerado] = useState(false);
   const [paginas, setPaginas] = useState(PAGINAS_INICIALES);
   const [cargando, setCargando] = useState(true); // true: al abrir se carga el bajo stock
+  const [descargando, setDescargando] = useState(false);
   const [mensajeCarga, setMensajeCarga] = useState("Cargando productos con bajo stock...");
   const [aviso, setAviso] = useState({ mensaje: "", tipo: "error" });
 
@@ -110,9 +113,15 @@ export default function ReporteVentas() {
     setMensajeCarga("Generando reporte...");
     setCargando(true);
     try {
-      const reporte = await obtenerReporte(fechaInicio, fechaFin);
+      // El bajo stock se actualiza junto con el reporte, para que el PDF lleve las existencias de hoy
+      const [reporte, existencias] = await Promise.all([
+        obtenerReporte(fechaInicio, fechaFin),
+        obtenerBajoStock(),
+      ]);
       setVentasReporte(reporte.ventas);
       setGastosReporte(reporte.gastos);
+      setBajoStock(existencias);
+      setPeriodoReporte({ desde: fechaInicio, hasta: fechaFin });
       setPaginas(PAGINAS_INICIALES);
       setReporteGenerado(true); // oculta bajo stock y muestra ventas y gastos
     } catch (e) {
@@ -140,6 +149,31 @@ export default function ReporteVentas() {
     }
   };
 
+  // PDF con todo el reporte generado (no solo la página visible) y el bajo stock
+  const descargarPdf = async () => {
+    if (cargando || descargando) return;
+
+    if (!reporteGenerado) {
+      setAviso({ mensaje: "Genera el reporte antes de descargar el PDF", tipo: "error" });
+      return;
+    }
+
+    setDescargando(true);
+    try {
+      await descargarReportePdf({
+        desde: periodoReporte.desde,
+        hasta: periodoReporte.hasta,
+        ventas: ventasReporte,
+        gastos: gastosReporte,
+        bajoStock,
+      });
+    } catch (e) {
+      setAviso({ mensaje: e.message, tipo: "error" });
+    } finally {
+      setDescargando(false);
+    }
+  };
+
   return (
     <>
       <Aviso
@@ -156,6 +190,7 @@ export default function ReporteVentas() {
         onCambiarInicio={setFechaInicio}
         onCambiarFin={setFechaFin}
         onGenerar={generarReporte}
+        onDescargarPdf={descargarPdf}
       />
 
       {cargando ? (
