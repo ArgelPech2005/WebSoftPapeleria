@@ -40,8 +40,7 @@ class ProductoBase(BaseModel):
     stock: Cantidad = 0
     stockmin: Cantidad = 0
     estado: Estado = "activo"
-    id_cat: int | None = Field(default=None, gt=0)
-
+    id_cat: int 
 
 class ProductoCreate(ProductoBase):
     """Lo que React envía al crear."""
@@ -90,4 +89,4 @@ class ProductoOut(BaseModel):
     stock: int
     stockmin: int
     estado: str
-    id_cat: int | None
+    id_cat: int 

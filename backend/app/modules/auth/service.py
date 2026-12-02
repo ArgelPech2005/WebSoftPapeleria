@@ -1,6 +1,7 @@
 import secrets
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import case, delete, or_, select, update
 from sqlalchemy.dialects.mysql import insert
@@ -22,8 +23,10 @@ class CredencialesInvalidas(Exception):
 class LoginBloqueado(Exception):
     pass
 
+TZ_MERIDA = ZoneInfo("America/Merida")
+
 def _ahora() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(TZ_MERIDA).replace(tzinfo=None)
 
 def _verificar_bloqueo(db: Session, telefono: str, ip: str, ahora: datetime) -> None:
     control = db.get(ControlLogin, (telefono, ip))
