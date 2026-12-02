@@ -7,3 +7,4 @@ pymysql
 cryptography
 pyjwt
 pwdlib[argon2]
+tzdata

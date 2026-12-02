@@ -30,7 +30,7 @@ class Producto(Base):
     stock: Mapped[int] = mapped_column(server_default="0")
     stockmin: Mapped[int] = mapped_column(server_default="0")
     estado: Mapped[str] = mapped_column(String(20), server_default="activo")
-    id_cat: Mapped[int | None] = mapped_column(ForeignKey("tbl_categorias.id_cat"))
+    id_cat: Mapped[int] = mapped_column(ForeignKey("tbl_categorias.id_cat"))
 
     categoria: Mapped[Optional["Categoria"]] = relationship(back_populates="productos")
     detalles_venta: Mapped[list["DetalleVenta"]] = relationship(back_populates="producto")

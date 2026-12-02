@@ -12,6 +12,7 @@ def _crear_fabrica(url: SecretStr) -> sessionmaker[Session]:
         url.get_secret_value(),
         pool_pre_ping=True,
         pool_recycle=3600,
+        connect_args={"init_command": "SET time_zone = '-06:00'"},
     )
     return sessionmaker(bind=engine, autoflush=False)
 
