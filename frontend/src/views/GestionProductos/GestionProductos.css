@@ -2,3 +2,11 @@
   display: flex;
   gap: 8px;
 }
+
+.gestion-productos__filtro {
+  width: 150px;
+  border: none;
+  padding: 10px;
+  font-size: 13px;
+  background: #fff;
+}

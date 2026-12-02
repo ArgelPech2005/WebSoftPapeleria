@@ -8,6 +8,7 @@ import BarraBusqueda from "../../components/BarraBusqueda";
 import DatoResumen from "../../components/DatoResumen";
 import Aviso from "../../components/Aviso";
 import FormularioCategoria from "../../components/FormularioCategoria";
+import Paginacion from "../../components/Paginacion";
 
 import Loading from "../../components/Loading";
 
@@ -23,6 +24,8 @@ import "./GestionProductos.css";
 
 const BUSQUEDA_VALIDA = /^[^\p{C}]+$/u;
 const MAX_BUSQUEDA = 100;
+const PRODUCTOS_POR_PAGINA = 10;
+const ESTADOS = ["Activos", "Inactivos", "Todos"];
 
 const sinAcentos = (texto) =>
   texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -45,31 +48,58 @@ export default function GestionProductos() {
   const [productoEditando, setProductoEditando] = useState(null);
   const [busqueda, setBusqueda] = useState("");
   const [terminoBusqueda, setTerminoBusqueda] = useState("");
+  const [categoriaElegida, setCategoriaElegida] = useState(""); // lo que marca el select
+  const [categoriaFiltrada, setCategoriaFiltrada] = useState(""); // la que ya se aplicó con Buscar
+  const [estadoElegido, setEstadoElegido] = useState("Activos");
+  const [estadoFiltrado, setEstadoFiltrado] = useState("Activos");
   const [aviso, setAviso] = useState({ mensaje: "", tipo: "error" });
   const [categorias, setCategorias] = useState([]); // [{ id_cat, nombre }]
   const [modalCategoriaAbierto, setModalCategoriaAbierto] = useState(false);
   const [cargando, setCargando] = useState(true);
+  const [pagina, setPagina] = useState(1);
 
   // El formulario de producto solo necesita los nombres
   const nombresCategorias = categorias.map((c) => c.nombre);
 
+  // Paginación en el navegador sobre los productos cargados
+  const totalPaginas = Math.max(1, Math.ceil(productos.length / PRODUCTOS_POR_PAGINA));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const productosPagina = productos.slice(
+    (paginaActual - 1) * PRODUCTOS_POR_PAGINA,
+    paginaActual * PRODUCTOS_POR_PAGINA
+  );
+
   const mostrarError = (e) => setAviso({ mensaje: e.message, tipo: "error" });
 
-  // Pide los productos al backend (buscar se filtra en el servidor)
-  async function cargarProductos(texto = "", cats = categorias) {
+  // Pide los productos al backend (texto, categoría y estado)
+  async function cargarProductos(
+    texto = "",
+    cats = categorias,
+    idCat = "",
+    estado = "Activos"
+  ) {
     setCargando(true);
     try {
-      const prods = await listarProductos({ limit: 100, buscar: texto });
-      setProductos(prods.map((p) => adaptarProducto(p, cats)));
+      const prods = await listarProductos({
+        limit: 100,
+        buscar: texto,
+        id_cat: idCat,
+        incluir_inactivos: estado !== "Activos", // "Inactivos" y "Todos" piden también los desactivados
+      });
+      let lista = prods.map((p) => adaptarProducto(p, cats));
+      if (estado === "Inactivos") {
+        lista = lista.filter((p) => !p.activo); // el backend no filtra solo inactivos
+      }
+      setProductos(lista);
     } finally {
       setCargando(false);
     }
   }
 
-  // Recarga la tabla con el filtro actual; no lanza error hacia afuera
+  // Recarga la tabla con los filtros actuales; no lanza error hacia afuera
   const recargar = async () => {
     try {
-      await cargarProductos(terminoBusqueda);
+      await cargarProductos(terminoBusqueda, categorias, categoriaFiltrada, estadoFiltrado);
     } catch (e) {
       mostrarError(e);
     }
@@ -106,9 +136,12 @@ export default function GestionProductos() {
 
     setBusqueda(texto);
     setTerminoBusqueda(texto);
+    setCategoriaFiltrada(categoriaElegida);
+    setEstadoFiltrado(estadoElegido);
+    setPagina(1); // una búsqueda nueva empieza en la primera página
     setAviso({ mensaje: "", tipo: "error" });
     try {
-      await cargarProductos(texto);
+      await cargarProductos(texto, categorias, categoriaElegida, estadoElegido);
     } catch (e) {
       mostrarError(e);
     }
@@ -119,6 +152,16 @@ export default function GestionProductos() {
       await desactivarProductoApi(id);
       await recargar();
       setAviso({ mensaje: "Producto desactivado.", tipo: "exito" });
+    } catch (e) {
+      mostrarError(e);
+    }
+  };
+
+  const reactivarProducto = async (id) => {
+    try {
+      await actualizarProducto(id, { estado: "activo" });
+      await recargar();
+      setAviso({ mensaje: "Producto reactivado.", tipo: "exito" });
     } catch (e) {
       mostrarError(e);
     }
@@ -212,16 +255,50 @@ export default function GestionProductos() {
         placeholder="Buscar por nombre o código"
         onCambiar={setBusqueda}
         onBuscar={buscarProducto}
-      />
+      >
+        <select
+          className="gestion-productos__filtro"
+          aria-label="Filtrar por categoría"
+          value={categoriaElegida}
+          onChange={(e) => setCategoriaElegida(e.target.value)}
+        >
+          <option value="">Categoría</option>
+          {categorias.map((categoria) => (
+            <option key={categoria.id_cat} value={categoria.id_cat}>
+              {categoria.nombre}
+            </option>
+          ))}
+        </select>
+        <select
+          className="gestion-productos__filtro"
+          aria-label="Filtrar por estado"
+          value={estadoElegido}
+          onChange={(e) => setEstadoElegido(e.target.value)}
+        >
+          {ESTADOS.map((estado) => (
+            <option key={estado} value={estado}>
+              {estado}
+            </option>
+          ))}
+        </select>
+      </BarraBusqueda>
       {cargando ? (
         <Loading />
       ) : (
         <>
           <TablaProductos
-            productos={productos}
+            productos={productosPagina}
             onEditar={abrirEditar}
             onDesactivar={desactivarProducto}
+            onReactivar={reactivarProducto}
           />
+          {productos.length > 0 && (
+            <Paginacion
+              pagina={paginaActual}
+              totalPaginas={totalPaginas}
+              onCambiar={setPagina}
+            />
+          )}
           <DatoResumen etiqueta="Productos encontrados" valor={productos.length} />
         </>
       )}
