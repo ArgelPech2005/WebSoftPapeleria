@@ -7,7 +7,12 @@ import Aviso from "../Aviso";
 import Loading from "../Loading";
 import Paginacion from "../Paginacion";
 import { listarUsuarios } from "../../api/usuarios";
-import { listarHistorial, MOVIMIENTOS_POR_PAGINA } from "../../api/historial";
+import {
+  listarHistorial,
+  listarHistorialCompleto,
+  MOVIMIENTOS_POR_PAGINA,
+} from "../../api/historial";
+import { descargarHistorialPdf } from "../../pdf/historialPdf";
 
 const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
 const FECHA_MINIMA = "2000-01-01";
@@ -21,6 +26,13 @@ const TABLAS = {
   Usuarios: "tbl_usuarios",
   Gastos: "tbl_gasto",
 };
+const FILTROS_VISIBLES_INICIALES = {
+  usuario: "Todos",
+  accion: "Todas",
+  tabla: "Todas",
+  desde: "",
+  hasta: "",
+};
 
 export default function HistorialCambios() {
   const [fechaInicio, setFechaInicio] = useState("");
@@ -32,8 +44,11 @@ export default function HistorialCambios() {
   const [movimientos, setMovimientos] = useState([]);
   const [total, setTotal] = useState(0);
   const [cargando, setCargando] = useState(true);
+  const [descargando, setDescargando] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [filtrosActivos, setFiltrosActivos] = useState({});
+  // Los mismos filtros, pero con los textos que ve el usuario (para el encabezado del PDF)
+  const [filtrosVisibles, setFiltrosVisibles] = useState(FILTROS_VISIBLES_INICIALES);
   const [aviso, setAviso] = useState({ mensaje: "", tipo: "error" });
 
   const fechaMaxima = new Date().toLocaleDateString("en-CA");
@@ -88,6 +103,7 @@ export default function HistorialCambios() {
     }
 
     setAviso({ mensaje: "", tipo: "error" });
+    setFiltrosVisibles({ usuario, accion, tabla, desde: fechaInicio, hasta: fechaFin });
     consultar(
       {
         tabla: TABLAS[tabla],
@@ -98,6 +114,30 @@ export default function HistorialCambios() {
       },
       1
     );
+  };
+
+  // PDF con TODOS los movimientos de los filtros aplicados, no solo los de la página
+  const descargarPdf = async () => {
+    if (descargando || cargando) return;
+
+    setDescargando(true);
+    try {
+      const completo = await listarHistorialCompleto(filtrosActivos);
+      if (completo.items.length === 0) {
+        setAviso({ mensaje: "No hay movimientos para descargar", tipo: "error" });
+        return;
+      }
+      await descargarHistorialPdf({
+        movimientos: completo.items,
+        total: completo.total,
+        filtros: filtrosVisibles,
+        nombreDe,
+      });
+    } catch (e) {
+      setAviso({ mensaje: e.message, tipo: "error" });
+    } finally {
+      setDescargando(false);
+    }
   };
 
   return (
@@ -116,6 +156,7 @@ export default function HistorialCambios() {
         onCambiarInicio={setFechaInicio}
         onCambiarFin={setFechaFin}
         onGenerar={filtrar}
+        onDescargarPdf={descargarPdf}
       >
         <FiltroSelect
           etiqueta="Usuario"
