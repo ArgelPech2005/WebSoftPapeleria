@@ -6,6 +6,12 @@
   gap: 12px;
 }
 
+.entrada-gastos__vacio {
+  text-align: center;
+  padding: 2rem;
+  color: #6b7280;
+}
+
 /* En todos los anchos, el título usa la sombra oscura */
 .app__contenido:has(.entrada-gastos__barra) > .encabezado-pagina {
   box-shadow: var(--sombra-fuerte);

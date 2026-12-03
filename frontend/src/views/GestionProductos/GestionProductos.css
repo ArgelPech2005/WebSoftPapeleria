@@ -22,6 +22,12 @@
   background: #fff;
 }
 
+.gestion-productos__vacio {
+  text-align: center;
+  padding: 2rem;
+  color: #6b7280;
+}
+
 @media (max-width: 600px) {
   /* "Agregar producto" y "Agregar categoría" se reparten el ancho */
   .gestion-productos__acciones .boton-accion {

@@ -39,6 +39,12 @@
   margin: 20px auto 0;
 }
 
+.venta__vacio {
+  text-align: center;
+  padding: 2rem;
+  color: #6b7280;
+}
+
 @media (max-width: 600px) {
   .ventas__acciones {
     flex-direction: column;

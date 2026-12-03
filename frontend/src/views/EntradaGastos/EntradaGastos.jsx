@@ -21,6 +21,12 @@ const TIPO_API = { [COMPRA]: "entrada", [GASTO]: "gasto" }; // "Todos" = sin fil
 const REGISTROS_POR_PAGINA = 10; // escritorio y tablet
 const REGISTROS_POR_PAGINA_MOVIL = 5; // celular
 
+const MENSAJES_VACIO = { //mensajes de vacio si no hay nada en cada filtro
+  todos: "No hay movimientos",
+  [COMPRA]: "No hay compra de mercancía",
+  [GASTO]: "No hay gasto general",
+};
+
 // Convierte lo que manda el backend a lo que ya usa la tabla
 const adaptarGasto = (g) => ({
   id: g.id_gasto,
@@ -172,7 +178,13 @@ export default function EntradaGastos() {
         <Loading />
       ) : (
         <>
-          <TablaEntradaGastos registros={registrosPagina} />
+          {registros.length === 0 ? (
+            <p className="entrada-gastos__vacio">
+              {MENSAJES_VACIO[filtro] ?? "No hay movimientos"}
+            </p>
+          ) : (
+            <TablaEntradaGastos registros={registrosPagina} />
+          )}
           {registros.length > 0 && (
             <Paginacion
               pagina={paginaActual}
@@ -185,7 +197,7 @@ export default function EntradaGastos() {
           </div>
         </>
       )}
-      {modalAbierto && (
+       {modalAbierto && (
         <Modal titulo="Agregar registro" onCerrar={cerrarModal}>
           <FormularioEntradaGasto
             productosDisponibles={productos}

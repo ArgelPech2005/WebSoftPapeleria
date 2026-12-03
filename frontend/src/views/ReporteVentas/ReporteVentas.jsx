@@ -12,20 +12,16 @@ import Loading from "../../components/Loading";
 import Paginacion from "../../components/Paginacion";
 import { obtenerReporte, obtenerBajoStock } from "../../api/reportes";
 import { descargarReportePdf } from "../../pdf/reportePdf";
-import useEsMovil from "../../hooks/useEsMovil";
 import "./ReporteVentas.css";
 
 const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
 const FECHA_MINIMA = "2000-01-01";
-
-const REGISTROS_POR_PAGINA = 10; // escritorio y tablet
-const REGISTROS_POR_PAGINA_MOVIL = 5; // celular
-
-const contarPaginas = (lista, porPagina) =>
-  Math.max(1, Math.ceil(lista.length / porPagina));
+const REGISTROS_POR_PAGINA = 10;
 
 const PAGINAS_INICIALES = { ventas: 1, gastos: 1, bajoStock: 1 };
 
+const contarPaginas = (lista) =>
+  Math.max(1, Math.ceil(lista.length / REGISTROS_POR_PAGINA));
 
 const sumar = (lista, campo) =>
   Number(lista.reduce((suma, registro) => suma + registro[campo], 0).toFixed(2));
@@ -45,8 +41,6 @@ export default function ReporteVentas() {
   const [aviso, setAviso] = useState({ mensaje: "", tipo: "error" });
 
   const fechaMaxima = new Date().toLocaleDateString("en-CA");
-  const esMovil = useEsMovil();
-  const porPagina = esMovil ? REGISTROS_POR_PAGINA_MOVIL : REGISTROS_POR_PAGINA;
 
   // Al abrir la vista se carga solo la tabla de bajo stock
   useEffect(() => {
@@ -68,9 +62,12 @@ export default function ReporteVentas() {
 
   // Devuelve las filas de la página actual y el paginador de esa sección
   const paginar = (clave, lista) => {
-    const totalPaginas = contarPaginas(lista, porPagina);
+    const totalPaginas = contarPaginas(lista);
     const pagina = Math.min(paginas[clave], totalPaginas);
-    const filas = lista.slice((pagina - 1) * porPagina, pagina * porPagina);
+    const filas = lista.slice(
+      (pagina - 1) * REGISTROS_POR_PAGINA,
+      pagina * REGISTROS_POR_PAGINA
+    );
     const paginador = lista.length > 0 && (
       <Paginacion
         pagina={pagina}
@@ -196,41 +193,46 @@ export default function ReporteVentas() {
         onDescargarPdf={descargarPdf}
       />
 
-      {cargando ? (
-        <Loading mensaje={mensajeCarga} />
-      ) : reporteGenerado ? (
-        <>
-          <div className="reporte__volver">
-            <BotonAccion
-              texto="Volver a bajo stock"
-              variante="azul"
-              onClick={volverABajoStock}
-            />
-          </div>
+        {cargando ? (
+          <Loading mensaje={mensajeCarga} />
+        ) : (
+          <>
+            {bajoStock.length > 0 && (
+              <>
+                <h2 className="reporte__seccion">Productos con bajo stock</h2>
+                <TablaBajoStock productos={stock.filas} />
+                {stock.paginador}
+                <DatoResumen
+                  etiqueta="Productos con bajo stock"
+                  valor={bajoStock.length}
+                />
+              </>
+            )}
 
-          <h2 className="reporte__seccion">Ventas</h2>
-          <TablaReporte ventas={ventas.filas} />
-          {ventas.paginador}
-          <DatoResumen etiqueta="Cantidad de ventas" valor={ventasReporte.length} />
+            {!reporteGenerado && bajoStock.length === 0 && (
+              <p className="reporte__vacio">No hay movimientos</p>
+            )}
 
-          <h2 className="reporte__seccion">Gastos</h2>
-          <TablaGastos gastos={gastos.filas} />
-          {gastos.paginador}
-          <DatoResumen etiqueta="Cantidad de gastos" valor={gastosReporte.length} />
+            {reporteGenerado &&
+              (ventasReporte.length === 0 ? (
+                <p className="reporte__vacio">No hay movimientos</p>
+              ) : (
+                <>
+                  <h2 className="reporte__seccion">Ventas</h2>
+                  <TablaReporte ventas={ventas.filas} />
+                  {ventas.paginador}
+                  <DatoResumen etiqueta="Cantidad de ventas" valor={ventasReporte.length} />
 
-          <ResumenPeriodo totalVendido={totalVendido} totalGastado={totalGastado} />
-        </>
-      ) : (
-        <>
-          <h2 className="reporte__seccion">Productos con bajo stock</h2>
-          <TablaBajoStock productos={stock.filas} />
-          {stock.paginador}
-          <DatoResumen
-            etiqueta="Productos con bajo stock"
-            valor={bajoStock.length}
-          />
-        </>
-      )}
+                  <h2 className="reporte__seccion">Gastos</h2>
+                  <TablaGastos gastos={gastos.filas} />
+                  {gastos.paginador}
+                  <DatoResumen etiqueta="Cantidad de gastos" valor={gastosReporte.length} />
+
+                  <ResumenPeriodo totalVendido={totalVendido} totalGastado={totalGastado} />
+                </>
+              ))}
+          </>
+        )}
     </>
   );
 }
