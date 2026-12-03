@@ -31,7 +31,7 @@ export async function api(ruta,{ method = 'GET', body } = {}) {
         if (res.status === 401 && ruta !=="/api/auth/login") {
             localStorage.removeItem('token');
             localStorage.removeItem('usuario');
-            window.location.href = '/login';
+            window.location.href = import.meta.env.BASE_URL + 'login';
         }
         const error = await res.json().catch(() => ({}));
         const mensaje = Array.isArray(error.detail) // error 422
