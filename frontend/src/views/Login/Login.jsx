@@ -4,6 +4,7 @@ import FormularioLogin from "../../components/FormularioLogin";
 import logo from "../../assets/logo-jaya.png";
 import "./Login.css";
 import { iniciarSesion } from "../../api/auth";
+import { useState } from "react";
 
 const MODULOS = ["Ventas", "Inventario", "Reportes", "Usuarios"];
 
@@ -11,6 +12,7 @@ const MODULOS = ["Ventas", "Inventario", "Reportes", "Usuarios"];
 export default function Login() {
     
     const navigate = useNavigate();
+    const [copiado, setCopiado] = useState(false);
 
     const ingresar = async (datos) => {
       try {
@@ -18,6 +20,16 @@ export default function Login() {
         navigate("/inicio");
       } catch (error) {
         return error.message; // el formulario lo muestra
+      }
+    };
+
+    const copiarCorreo = async () => {
+      try {
+        await navigator.clipboard.writeText("s27945481@gmail.com");
+        setCopiado(true);
+        setTimeout(() => setCopiado(false), 2000);
+      } catch {
+        // si el navegador lo bloquea, no pasa nada
       }
     };
 
@@ -36,7 +48,10 @@ export default function Login() {
           </p>
           <FormularioLogin onIngresar={ingresar} />
           <p className="login__ayuda">
-            ¿Problemas para entrar? <strong>Contacta al administrador</strong>
+            ¿Problemas para entrar?{" "}
+            <button type="button" className="login__ayuda-btn" onClick={copiarCorreo}>
+              {copiado ? "¡Correo copiado!" : "Contacta al administrador"}
+            </button>
           </p>
         </section>
       </div>
