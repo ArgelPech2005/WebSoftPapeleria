@@ -40,14 +40,7 @@ def listar_productos(
     id_cat: int | None = Query(None, gt=0),
     incluir_inactivos: bool = False,
     db: Session = Depends(get_db),
-    usuario: UsuarioActual = Depends(get_current_user),
 ):
-
-    if incluir_inactivos and usuario.rol != "administrador":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tienes permiso para ver productos inactivos",
-        )
     return service.obtener_productos(db, skip, limit, buscar, id_cat, incluir_inactivos)
 
 @router.post("/productos", response_model=ProductoOut, status_code=status.HTTP_201_CREATED, dependencies=escritura)

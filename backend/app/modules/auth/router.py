@@ -20,7 +20,7 @@ def login(datos: LoginIn, request: Request, db: Session = Depends(get_auth_db),)
     except service.CredencialesInvalidas:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Teléfono o contraseña incorrectos",)
     except service.LoginBloqueado:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Demasiados intentos. Inténtalo más tarde",)
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Demasiados intentos. Cuenta bloqueada por 15 minutos",)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

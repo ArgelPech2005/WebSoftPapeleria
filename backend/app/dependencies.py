@@ -59,7 +59,7 @@ def requiere_privilegio(privilegio: str) -> Callable[..., UsuarioActual]:
         usuario: UsuarioActual = Depends(get_current_user),
     ) -> UsuarioActual:
         if usuario.rol != "administrador" and privilegio not in usuario.privilegios:
-            raise HTTPException(status_code=403, detail="Sin permisos necesarios")
+            raise HTTPException(status_code=403, detail=f"Se requiere privilegio: {privilegio}")
         return usuario
     return verificar
 
