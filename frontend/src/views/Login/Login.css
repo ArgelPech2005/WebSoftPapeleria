@@ -58,10 +58,11 @@
   padding: 0;
   font: inherit;
   font-weight: 700;
-  color: inherit;
+  color: var(--azul);
   cursor: pointer;
 }
 .login__ayuda-btn:hover {
+  color: var(--verde);
   text-decoration: underline;
 }
 
