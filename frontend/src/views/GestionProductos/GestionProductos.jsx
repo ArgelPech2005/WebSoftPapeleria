@@ -289,6 +289,8 @@ export default function GestionProductos() {
       </BarraBusqueda>
       {cargando ? (
         <Loading />
+      ) : productos.length === 0 ? (
+        <p className="gestion-productos__vacio">No hay productos</p>
       ) : (
         <>
           <TablaProductos
@@ -297,13 +299,11 @@ export default function GestionProductos() {
             onDesactivar={desactivarProducto}
             onReactivar={reactivarProducto}
           />
-          {productos.length > 0 && (
             <Paginacion
               pagina={paginaActual}
               totalPaginas={totalPaginas}
               onCambiar={setPagina}
             />
-          )}
           <DatoResumen etiqueta="Productos encontrados" valor={productos.length} />
         </>
       )}

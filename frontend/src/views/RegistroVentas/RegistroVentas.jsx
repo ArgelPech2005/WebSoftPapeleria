@@ -10,6 +10,7 @@ import Aviso from "../../components/Aviso";
 import { listarProductos } from "../../api/inventario";
 import { crearVenta } from "../../api/ventas";
 import "./RegistroVentas.css";
+import Loading from "../../components/Loading";
 
 const MAX_CANTIDAD = 999;
 const IMPORTE_VALIDO = /^(0|[1-9]\d*)(\.\d{1,2})?$/;
@@ -33,6 +34,7 @@ export default function RegistroVentas() {
   const [metodoPago, setMetodoPago] = useState("");
   const [importeRecibido, setImporteRecibido] = useState("");
   const [aviso, setAviso] = useState({ mensaje: "", tipo: "error" });
+  const [cargando, setCargando] = useState(true);
   // Evita doble clic mientras se espera al backend (un doble clic en Registrar duplicaría la venta)
   const [ocupado, setOcupado] = useState(false);
   const listaRef = useRef(null);
@@ -46,6 +48,12 @@ export default function RegistroVentas() {
   );
 
   const cambio = Math.max(0, Number((Number(importeRecibido || 0) - total).toFixed(2)));
+
+  //Animación y el tiempo de cargar
+  useEffect(() => {
+    const t = setTimeout(() => setCargando(false), 600);
+    return () => clearTimeout(t);
+  }, []);
 
   // Sugerencias mientras se escribe: espera 300 ms sin teclear y descarta respuestas viejas
   useEffect(() => {
@@ -249,32 +257,40 @@ export default function RegistroVentas() {
         }
         onElegir={elegirSugerencia}
       />
-      <h2 className="ventas__subtitulo">Productos seleccionados</h2>
-      <div className="ventas__lista" ref={listaRef}>
-        <TablaVenta
-          productos={productosVenta}
-          onEliminar={eliminarProducto}
-          onCambiarCantidad={cambiarCantidad}
-        />
-      </div>
-      <div className="ventas__resumen">
-        <TotalVenta etiqueta="TOTAL" monto={total} destacado />
-        <MetodoPago
-          opciones={["Efectivo"]}
-          seleccionado={metodoPago}
-          onCambiar={setMetodoPago}
-        />
-        <CampoImporte
-          etiqueta="Importe recibido"
-          valor={importeRecibido}
-          onCambio={setImporteRecibido}
-        />
-        <TotalVenta etiqueta="Cambio" monto={cambio} />
-        <div className="ventas__acciones">
-          <BotonAccion texto="Registrar venta" variante="verde" onClick={registrarVenta} />
-          <BotonAccion texto="Cancelar venta" variante="naranja" onClick={cancelarVenta} />
+      {cargando || (productosVenta.length === 0 && ocupado) ? (
+        <Loading />
+      ) : productosVenta.length == 0 ? (
+        <p className="venta__vacio">Selecciona un producto</p>
+      ) : (
+        <>
+        <h2 className="ventas__subtitulo">Productos seleccionados</h2>
+        <div className="ventas__lista" ref={listaRef}>
+          <TablaVenta
+            productos={productosVenta}
+            onEliminar={eliminarProducto}
+            onCambiarCantidad={cambiarCantidad}
+          />
         </div>
-      </div>
+        <div className="ventas__resumen">
+          <TotalVenta etiqueta="TOTAL" monto={total} destacado />
+          <MetodoPago
+            opciones={["Efectivo"]}
+            seleccionado={metodoPago}
+            onCambiar={setMetodoPago}
+          />
+          <CampoImporte
+            etiqueta="Importe recibido"
+            valor={importeRecibido}
+            onCambio={setImporteRecibido}
+          />
+          <TotalVenta etiqueta="Cambio" monto={cambio} />
+          <div className="ventas__acciones">
+            <BotonAccion texto="Registrar venta" variante="verde" onClick={registrarVenta} />
+            <BotonAccion texto="Cancelar venta" variante="naranja" onClick={cancelarVenta} />
+          </div>
+        </div>
+        </>
+      )}
     </>
   );
 }

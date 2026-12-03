@@ -12,6 +12,12 @@
   margin: 20px auto 0;
 }
 
+.reporte__vacio {
+  text-align: center;
+  padding: 2rem;
+  color: #6b7280;
+}
+
 /* En todos los anchos, el título y los filtros usan la sombra oscura */
 .app__contenido:has(.reporte__seccion) > .encabezado-pagina,
 .app__contenido:has(.reporte__volver) > .encabezado-pagina {
