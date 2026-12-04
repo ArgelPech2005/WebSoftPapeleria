@@ -22,7 +22,7 @@ def crear_venta(
         # El vendedor sale del token, no del cuerpo de la petición
         return service.crear(db, datos, actual.id_usuario, ip)
     except service.VentaRechazada as error:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail="Algo salió mal al procesar la venta")
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(error))
 
 
 @router.get("", response_model=list[VentaOut], dependencies=[Depends(requiere_privilegio("reportes"))])
@@ -35,4 +35,4 @@ def obtener_venta(id_venta: int = Path(gt=0), db: Session = Depends(get_db)):
     try:
         return service.obtener(db, id_venta)
     except service.VentaNoEncontrada:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Venta no encontrada")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Venta no encontrada")
