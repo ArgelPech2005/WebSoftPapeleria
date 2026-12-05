@@ -1,5 +1,7 @@
 import { useState } from "react";
 import BotonAccion from "../BotonAccion";
+import { obtenerUsuario } from "../../api/auth";
+import { TELEFONO_PROTEGIDO, puedeDesactivar } from "../../permisos";
 import "./FormularioUsuario.css";
 
 const PRIVILEGIOS = ["Productos", "Ventas", "Reportes", "Entradas y gastos"];
@@ -22,6 +24,8 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
       ? { ...usuario, contrasena: "" }
       : vacio
   );
+  const protegido = !!usuario && usuario.telefono === TELEFONO_PROTEGIDO;
+  const bloqueaEstado = !!usuario && !puedeDesactivar(obtenerUsuario(), usuario);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -87,6 +91,16 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
       return;
     }
 
+    if (protegido && (datos.estado !== "Activo" || datos.telefono !== TELEFONO_PROTEGIDO)) {
+      setError("Este usuario está protegido: no se puede desactivar ni cambiar su teléfono.");
+      return;
+    }
+
+    if (bloqueaEstado && usuario.estado === "Activo" && datos.estado !== "Activo") {
+      setError("No tienes permiso para desactivar a este usuario.");
+      return;
+    }
+
     if (datos.estado !== "Activo" && datos.estado !== "Inactivo") {
       setError("Elige un estado válido.");
       return;
@@ -122,6 +136,7 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
           value={datos.telefono}
           onChange={cambiarTelefono}
           maxLength={10}
+          disabled={protegido}
         />
       </label>
       <label>
@@ -167,7 +182,7 @@ export default function FormularioUsuario({ usuario, onGuardar, onCancelar }) {
       {usuario && (
         <label>
           Estado
-          <select name="estado" value={datos.estado} onChange={cambiar}>
+          <select name="estado" value={datos.estado} onChange={cambiar} disabled={bloqueaEstado}>
             <option value="Activo">Activo</option>
             <option value="Inactivo">Inactivo</option>
           </select>

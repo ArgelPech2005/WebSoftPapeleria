@@ -2,10 +2,12 @@ import { useState } from "react";
 import { FaEllipsisV } from "react-icons/fa";
 import BotonAccion from "../BotonAccion";
 import Etiqueta from "../Etiqueta";
+import { puedeDesactivar } from "../../permisos";
 import "./TablaUsuarios.css";
 
 export default function TablaUsuarios({
   usuarios,
+  actual,
   onEditar = () => {},
   onCambiarEstado = () => {},
 }) {
@@ -72,6 +74,7 @@ export default function TablaUsuarios({
                   <BotonAccion
                     texto={usuario.estado === "Activo" ? "Desactivar" : "Reactivar"}
                     variante={usuario.estado === "Activo" ? "naranja" : "azul"}
+                    disabled={usuario.estado === "Activo" && !puedeDesactivar(actual, usuario)}
                     onClick={() => onCambiarEstado(usuario.id)}
                   />
                 </div>
@@ -100,6 +103,7 @@ export default function TablaUsuarios({
                         <BotonAccion
                           texto={usuario.estado === "Activo" ? "Desactivar" : "Reactivar"}
                           variante={usuario.estado === "Activo" ? "naranja" : "azul"}
+                          disabled={usuario.estado === "Activo" && !puedeDesactivar(actual, usuario)}
                           onClick={() => elegirOpcion(onCambiarEstado, usuario.id)}
                         />
                       </div>

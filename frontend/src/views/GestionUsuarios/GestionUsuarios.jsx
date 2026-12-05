@@ -15,6 +15,8 @@ import {
   actualizarUsuario,
   cambiarEstadoUsuario,
 } from "../../api/usuarios";
+import { puedeDesactivar } from "../../permisos";
+import { obtenerUsuario } from "../../api/auth";
 import "./GestionUsuarios.css";
 
 const PESTANAS = ["Lista de usuarios", "Historial de cambios"];
@@ -39,6 +41,10 @@ export default function GestionUsuarios() {
 
   const cambiarEstado = async (id) => {
     const usuario = usuarios.find((u) => u.id === id);
+    if (usuario.estado === "Activo" && !puedeDesactivar(obtenerUsuario(), usuario)) {
+      setError("No tienes permiso para desactivar a este usuario.");
+      return;
+    }
     const nuevoEstado = usuario.estado === "Activo" ? "Inactivo" : "Activo";
     try {
       reemplazar(await cambiarEstadoUsuario(id, nuevoEstado));
@@ -134,6 +140,7 @@ export default function GestionUsuarios() {
           ) : (
             <TablaUsuarios
               usuarios={usuarios}
+              actual={obtenerUsuario()}
               onEditar={abrirEditar}
               onCambiarEstado={cambiarEstado}
             />
